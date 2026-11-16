@@ -191,7 +191,27 @@ def generate_upload_report(submission, meta_upload, referenced_files):
     if not ENA_POST_TRANSFER_CHECKSUM_ENABLED:
         acceptable_statuses.add(SubmissionCloudUpload.STATUS_IS_TRANSFERRED)
     uploads_with_issues = [file for file in uploaded if file["status"] not in acceptable_statuses]
-
+    uploads_in_bad_state = gather_uploads_in_bad_state(submission)
+    
+    message = ""
+    status = "SUCCESS"
+    if extra_uploads:
+        status = "INFO"
+        message = "There are extra files uploaded, that are not referenced in the meta CSV.\n"
+    if missing:
+        status = "PENDING"
+        message += "Some files are still missing. Please upload them to get a full report.\n"
+    if uploads_with_issues:
+        status = "WARNING"
+        message += "Some files were not are in bad states. Please check on them before continuing.\n"
+    if duplicates_in_csv:
+        status = "ERROR"
+        message += "Some files were are referenced multiple times in the CSV. Please correct the CSV before continuing.\n"
+    if uploads_in_bad_state:
+        status = "ERROR"
+        message += "Some files were not uploaded correctly. Please reupload them before continuing.\n"
+        
+    
     return {
         "submission_id": submission.pk,
         "meta_cloud_upload_id": meta_upload.pk,
@@ -203,7 +223,9 @@ def generate_upload_report(submission, meta_upload, referenced_files):
         "missing": missing,
         "duplicates_in_csv": duplicates_in_csv,
         "extra_uploads": extra_uploads,
-        "uploads_in_bad_state": gather_uploads_in_bad_state(submission),
+        "uploads_in_bad_state": uploads_in_bad_state,
+        "result": message,
+        "status": status
     }
 
 
