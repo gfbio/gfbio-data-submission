@@ -9,7 +9,9 @@ from ...models.submission_cloud_upload import SubmissionCloudUpload
 from ...models.task_progress_report import TaskProgressReport
 from ...tasks.submission_upload_tasks.check_meta_referenced_files_in_cloud_uploads import (
     check_meta_referenced_files_in_cloud_uploads_task,
-    generate_jira_message,
+    generate_jira_message
+)
+from ...utils.upload_report import (
     generate_upload_report,
 )
 from .test_tasks_base import TestTasks
@@ -52,11 +54,11 @@ class TestCheckMetaReferencedFilesInCloudUploads(TestTasks):
         return scu
 
     @patch(
-        "gfbio_submissions.brokerage.tasks.submission_upload_tasks.check_meta_referenced_files_in_cloud_uploads.requests.get",
+        "gfbio_submissions.brokerage.utils.upload_report.requests.get",
         return_value=DummyResponse(),
     )
     @patch(
-        "gfbio_submissions.brokerage.tasks.submission_upload_tasks.check_meta_referenced_files_in_cloud_uploads.parse_molecular_csv_with_encoding_detection"
+        "gfbio_submissions.brokerage.utils.upload_report.parse_molecular_csv_with_encoding_detection"
     )
     def test_success_and_extras(self, mock_parse, _mock_get):
         submission = Submission.objects.first()
@@ -97,11 +99,11 @@ class TestCheckMetaReferencedFilesInCloudUploads(TestTasks):
         self.assertEqual([res['name'] for res in result["extra_uploads"]], ["unreferenced.fastq.gz"])
 
     @patch(
-        "gfbio_submissions.brokerage.tasks.submission_upload_tasks.check_meta_referenced_files_in_cloud_uploads.requests.get",
+        "gfbio_submissions.brokerage.utils.upload_report.requests.get",
         return_value=DummyResponse(),
     )
     @patch(
-        "gfbio_submissions.brokerage.tasks.submission_upload_tasks.check_meta_referenced_files_in_cloud_uploads.parse_molecular_csv_with_encoding_detection"
+        "gfbio_submissions.brokerage.utils.upload_report.parse_molecular_csv_with_encoding_detection"
     )
     def test_duplicates_and_missing(self, mock_parse, _mock_get):
         submission = Submission.objects.first()
@@ -134,11 +136,11 @@ class TestCheckMetaReferencedFilesInCloudUploads(TestTasks):
         self.assertEqual(result["duplicates_in_csv"], ["File3.forward.fastq.gz"])
 
     @patch(
-        "gfbio_submissions.brokerage.tasks.submission_upload_tasks.check_meta_referenced_files_in_cloud_uploads.requests.get",
+        "gfbio_submissions.brokerage.utils.upload_report.requests.get",
         return_value=DummyResponse(),
     )
     @patch(
-        "gfbio_submissions.brokerage.tasks.submission_upload_tasks.check_meta_referenced_files_in_cloud_uploads.parse_molecular_csv_with_encoding_detection"
+        "gfbio_submissions.brokerage.utils.upload_report.parse_molecular_csv_with_encoding_detection"
     )
     def test_broken_files(self, mock_parse, _mock_get):
         submission = Submission.objects.first()
@@ -260,8 +262,7 @@ class TestCheckMetaReferencedFilesInCloudUploads(TestTasks):
         return generate_upload_report(submission, meta_upload, ["transferred.fastq.gz"])
 
     @patch(
-        "gfbio_submissions.brokerage.tasks.submission_upload_tasks.check_meta_referenced_files_in_cloud_uploads."
-        "ENA_POST_TRANSFER_CHECKSUM_ENABLED",
+        "gfbio_submissions.brokerage.utils.upload_report.ENA_POST_TRANSFER_CHECKSUM_ENABLED",
         False,
     )
     def test_transferred_is_not_a_problem_when_checksum_check_disabled(self):
@@ -272,8 +273,7 @@ class TestCheckMetaReferencedFilesInCloudUploads(TestTasks):
         self.assertNotIn(transferred_key, report["found_with_problems"])
 
     @patch(
-        "gfbio_submissions.brokerage.tasks.submission_upload_tasks.check_meta_referenced_files_in_cloud_uploads."
-        "ENA_POST_TRANSFER_CHECKSUM_ENABLED",
+        "gfbio_submissions.brokerage.utils.upload_report.ENA_POST_TRANSFER_CHECKSUM_ENABLED",
         True,
     )
     def test_transferred_is_a_problem_when_checksum_check_enabled(self):
