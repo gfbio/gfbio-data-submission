@@ -18,6 +18,7 @@ from gfbio_submissions.brokerage.configuration.settings import (
     ENA_PANGAEA,
     GENERIC,
     GFBIO_HELPDESK_TICKET,
+    SUBMISSION_DELAY,
 )
 from gfbio_submissions.brokerage.tests.utils import (
     _create_submission_via_serializer,
@@ -804,7 +805,7 @@ class TestJiraIssueUpdateView(APITestCase):
         self.assertEqual(status.HTTP_201_CREATED, response.status_code)
         self.assertEqual(1, len(RequestLog.objects.all()))
         self.assertEqual(status.HTTP_201_CREATED, RequestLog.objects.first().response_status)
-        notify_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk})
+        notify_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk}, countdown=2 * SUBMISSION_DELAY)
 
     @patch("gfbio_submissions.brokerage.tasks.process_tasks.update_ena_embargo." "update_ena_embargo_task.apply_async")
     @patch(
@@ -840,8 +841,8 @@ class TestJiraIssueUpdateView(APITestCase):
         self.assertEqual(status.HTTP_201_CREATED, response.status_code)
         submission.refresh_from_db()
         self.assertEqual(new_embargo.date(), submission.embargo)
-        apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk})
-        notify_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk})
+        apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk}, countdown=SUBMISSION_DELAY)
+        notify_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk}, countdown=2 * SUBMISSION_DELAY)
 
     @patch("gfbio_submissions.brokerage.tasks.process_tasks.update_ena_embargo." "update_ena_embargo_task.apply_async")
     @patch(
@@ -863,8 +864,8 @@ class TestJiraIssueUpdateView(APITestCase):
         )
 
         self.assertEqual(status.HTTP_201_CREATED, response.status_code)
-        update_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk})
-        notify_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk})
+        update_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk}, countdown=SUBMISSION_DELAY)
+        notify_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk}, countdown=2 * SUBMISSION_DELAY)
 
     @patch("gfbio_submissions.brokerage.tasks.process_tasks.update_ena_embargo." "update_ena_embargo_task.apply_async")
     @patch(
@@ -884,7 +885,7 @@ class TestJiraIssueUpdateView(APITestCase):
         )
 
         self.assertEqual(status.HTTP_201_CREATED, response.status_code)
-        update_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk})
+        update_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk}, countdown=SUBMISSION_DELAY)
         notify_apply_async_mock.assert_not_called()
 
     @patch("gfbio_submissions.brokerage.tasks.process_tasks.update_ena_embargo." "update_ena_embargo_task.apply_async")
@@ -907,7 +908,7 @@ class TestJiraIssueUpdateView(APITestCase):
         )
 
         self.assertEqual(status.HTTP_201_CREATED, response.status_code)
-        update_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk})
+        update_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk}, countdown=SUBMISSION_DELAY)
         notify_apply_async_mock.assert_not_called()
 
     @patch("gfbio_submissions.brokerage.tasks.process_tasks.update_ena_embargo." "update_ena_embargo_task.apply_async")
@@ -1023,7 +1024,7 @@ class TestJiraIssueUpdateView(APITestCase):
         )
         self.assertEqual(status.HTTP_201_CREATED, response.status_code)
         self.assertNotIn(b"'customfield_10200': no changes detected", response.content)
-        notify_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk})
+        notify_apply_async_mock.assert_called_once_with(kwargs={"submission_id": submission.pk}, countdown=2 * SUBMISSION_DELAY)
 
     def test_missing_issue_reference(self):
         submission = Submission.objects.first()
