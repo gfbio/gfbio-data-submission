@@ -9,7 +9,7 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
 
-from gfbio_submissions.brokerage.configuration.settings import ENA, ENA_PANGAEA, GENERIC, GFBIO_HELPDESK_TICKET
+from gfbio_submissions.brokerage.configuration.settings import ENA, ENA_PANGAEA, GENERIC, GFBIO_HELPDESK_TICKET, SUBMISSION_DELAY
 from gfbio_submissions.brokerage.models.submission import Submission
 from gfbio_submissions.brokerage.utils.email_curators import mail_curators
 from gfbio_submissions.brokerage.utils.schema_validation import validate_data
@@ -147,14 +147,15 @@ class JiraHookRequestSerializer(serializers.Serializer):
             update_ena_embargo_task.apply_async(
                 kwargs={
                     "submission_id": submission.pk,
-                }
+                },
+                countdown=SUBMISSION_DELAY,
             )
             if self.should_notify_submitter_about_near_embargo(submission, embargo_date):
                 from gfbio_submissions.brokerage.tasks.jira_tasks.notify_user_embargo_changed import (
                     notify_user_embargo_changed_task,
                 )
 
-                notify_user_embargo_changed_task.apply_async(kwargs={"submission_id": submission.pk})
+                notify_user_embargo_changed_task.apply_async(kwargs={"submission_id": submission.pk}, countdown=2 * SUBMISSION_DELAY,)
 
         try:
             reporter_dict = self.validated_data.get("issue", {}).get("fields", {}).get("reporter", {})
