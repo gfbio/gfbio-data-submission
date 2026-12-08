@@ -3,7 +3,7 @@ import json
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 from gfbio_submissions.brokerage.models.submission import Submission
 from gfbio_submissions.brokerage.models.submission_cloud_upload import SubmissionCloudUpload
 from gfbio_submissions.users.models import User
@@ -57,7 +57,13 @@ class FileValidationReportViewTestCase(TestCase):
             "brokerage:file_validation_report",
             kwargs={"broker_submission_id": str(submission.broker_submission_id)},
         )
-        response = self.client.get(url)
+        with patch(
+            "django.db.models.fields.files.FieldFile.url",
+            new_callable=PropertyMock,
+            return_value="http://example.test/meta.csv",
+        ):
+            response = self.client.get(url)
+
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/json')
         content = json.loads(response.content)
@@ -84,7 +90,13 @@ class FileValidationReportViewTestCase(TestCase):
             "brokerage:file_validation_report",
             kwargs={"broker_submission_id": str(submission.broker_submission_id)},
         )
-        response = self.client.get(url)
+        with patch(
+            "django.db.models.fields.files.FieldFile.url",
+            new_callable=PropertyMock,
+            return_value="http://example.test/meta.csv",
+        ):
+            response = self.client.get(url)
+
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/json')
         content = json.loads(response.content)
@@ -126,7 +138,14 @@ class FileValidationReportViewTestCase(TestCase):
             "brokerage:file_validation_report",
             kwargs={"broker_submission_id": str(submission.broker_submission_id)},
         )
-        response = self.client.get(url)
+        
+        with patch(
+            "django.db.models.fields.files.FieldFile.url",
+            new_callable=PropertyMock,
+            return_value="http://example.test/meta.csv",
+        ):
+            response = self.client.get(url)
+
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/json')
         content = json.loads(response.content)
@@ -139,8 +158,8 @@ class FileValidationReportViewTestCase(TestCase):
         self.assertEqual(1, content["info_count"])
         self.assertEqual(2, len(content["missing"]))
         self.assertEqual(2, len(content["found"]))
-        self.assertIn("Unknown problem, please contact support.", content["found_with_problems"])
-        self.assertEqual(1, len(content["found_with_problems"]["Unknown problem, please contact support."]))
+        self.assertIn("After upload to us the checksum-check wasn't executed:", content["found_with_problems"])
+        self.assertEqual(1, len(content["found_with_problems"]["After upload to us the checksum-check wasn't executed:"]))
         self.assertIn("There are extra files uploaded, that are not referenced in the meta CSV.", content["message"])
         self.assertIn("Some files are still missing. Please upload them to get a full report.", content["message"])
         self.assertIn("Some files were not are in bad states. Please check on them before continuing.", content["message"])
@@ -156,7 +175,8 @@ class FileValidationReportViewTestCase(TestCase):
             kwargs={"broker_submission_id": str(submission.broker_submission_id)},
         )
         response = self.client.get(url)
-        self.assertEqual(409, response.status_code)
+
+        self.assertEqual(404, response.status_code)
         content = json.loads(response.content)
         self.assertIn("Metadata CSV not found", content["error"])
 

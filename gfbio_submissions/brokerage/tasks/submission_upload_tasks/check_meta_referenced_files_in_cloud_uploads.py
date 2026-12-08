@@ -4,9 +4,8 @@ from config.celery_app import app
 
 from gfbio_submissions.brokerage.utils.jira import JiraClient
 from gfbio_submissions.brokerage.utils.task_utils import get_submission_and_site_configuration
-from gfbio_submissions.brokerage.utils.upload_report import BAD_STATES, generate_upload_report, get_referenced_files_from_metadata_file
+from gfbio_submissions.brokerage.utils.upload_report import BAD_STATES, generate_upload_report, get_meta_upload_for_submission, get_referenced_files_from_metadata_file
 
-from ...models.submission_cloud_upload import SubmissionCloudUpload
 from ...models.task_progress_report import TaskProgressReport
 from ..submission_task import SubmissionTask
 
@@ -42,38 +41,15 @@ def check_meta_referenced_files_in_cloud_uploads_task(self, previous_task_result
     report.submission = submission
     report.save()
 
-    # Find meta CSV among cloud uploads
-    meta_qs = SubmissionCloudUpload.objects.exclude(status=SubmissionCloudUpload.STATUS_DELETED).filter(submission=submission, meta_data=True).order_by("-modified")
-    if meta_qs.count() == 0:
-        msg = "No meta CSV cloud upload found for this submission"
+    meta_upload, error = get_meta_upload_for_submission(submission)
+    if error:
+        msg = error["message"]
         logger.error(
             "check_meta_referenced_files_in_cloud_uploads_task | %s | submission_id=%s",
             msg,
             submission_id,
         )
-        report.task_exception_info = json.dumps({"error": msg})
-        report.save()
-        return TaskProgressReport.CANCELLED
-    if meta_qs.count() > 1:
-        pks = list(meta_qs.values_list("pk", flat=True))
-        msg = f"Multiple meta CSV cloud uploads found: {pks}"
-        logger.error(
-            "check_meta_referenced_files_in_cloud_uploads_task | %s | submission_id=%s",
-            msg,
-            submission_id,
-        )
-        report.task_exception_info = json.dumps({"error": msg, "meta_upload_ids": pks})
-        report.save()
-        return TaskProgressReport.CANCELLED
-    meta_upload = meta_qs.first()
-    if meta_upload.file_upload is None or not meta_upload.file_upload.uploaded_file.url:
-        msg = "Meta CSV cloud upload has no associated file or url"
-        logger.error(
-            "check_meta_referenced_files_in_cloud_uploads_task | %s | submission_id=%s",
-            msg,
-            submission_id,
-        )
-        report.task_exception_info = json.dumps({"error": msg, "meta_upload_id": meta_upload.pk})
+        report.task_exception_info = json.dumps({"error": msg, "meta_upload_id": meta_upload.pk if meta_upload else None})
         report.save()
         return TaskProgressReport.CANCELLED
 

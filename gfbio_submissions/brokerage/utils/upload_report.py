@@ -55,10 +55,24 @@ BAD_STATES = [
     },
 ]
 
+def get_meta_upload_for_submission(submission):
+    meta_uploads = SubmissionCloudUpload.objects.filter(submission=submission, meta_data=True).exclude(
+        status=SubmissionCloudUpload.STATUS_DELETED
+    )
+    if meta_uploads.count() == 0:
+        return None, {"message": "Metadata CSV not found", "status": 404}
+    if meta_uploads.count() > 1:
+        return None, {"message": "More than one non-deleted metadata CSV found", "status": 409}
+    meta_upload = meta_uploads.first()
+    if meta_upload.file_upload is None or meta_upload.file_upload.status != FileUploadRequest.COMPLETED or not meta_upload.file_upload.uploaded_file.url:
+        return None, {"message": "Metadata CSV cloud upload has no associated file or url / wasn't uploaded properly", "status": 409}
+
+    return meta_upload, None
+
 def get_referenced_files_from_metadata_file(meta_upload, submission):
     # Download meta CSV to temp file and parse
     with tempfile.NamedTemporaryFile() as tf:
-        with requests.get(meta_upload.file_upload.uploaded_file.url, stream=True) as r:
+        with requests.get(meta_upload.file_upload.uploaded_file.url, stream=True, timeout=20) as r:
             r.raise_for_status()
             tf.write(r.content)
             tf.flush()
@@ -121,7 +135,7 @@ def generate_upload_report(submission, meta_upload, referenced_files):
         message += "Some files were not are in bad states. Please check on them before continuing.\n"
     if duplicates_in_csv:
         status = "ERROR"
-        message += "Some files were are referenced multiple times in the CSV. Please correct the CSV before continuing.\n"
+        message += "Some files were referenced multiple times in the CSV. Please correct the CSV before continuing.\n"
     if uploads_in_bad_state:
         status = "ERROR"
         message += "Some files were not uploaded correctly. Please reupload them before continuing.\n"        
@@ -133,7 +147,7 @@ def generate_upload_report(submission, meta_upload, referenced_files):
         "total_referenced": len(referenced_set),
         "total_uploaded": len(uploaded),
         "success_count": len(uploads_successfull),
-        "error_count": len(uploads_in_bad_state) + len(missing),
+        "error_count": len(upload_in_bad_state_names) + len(missing),
         "warning_count": len(uploads_with_issues),
         "info_count": len(extra_uploads),
         "found": uploaded,
