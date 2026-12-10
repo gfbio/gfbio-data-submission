@@ -96,18 +96,37 @@ def generate_upload_report(submission, meta_upload, referenced_files):
     duplicates_in_csv = sorted([name for name, cnt in counts.items() if cnt > 1])
 
     # Existing cloud-uploaded filenames for this submission (exclude the meta CSV itself)
-    uploaded = []
-    for upload in SubmissionCloudUpload.objects.filter(submission=submission, meta_data=False).exclude(
-            status=SubmissionCloudUpload.STATUS_DELETED
-        ).filter(file_upload__status=FileUploadRequest.COMPLETED):
+    fully_uploaded = []
+    all_uploads = SubmissionCloudUpload.objects.filter(submission=submission, meta_data=False).exclude(
+        status=SubmissionCloudUpload.STATUS_DELETED
+    )
+    uploads_in_bad_state = {}
+    upload_in_bad_state_names = []
+    for upload in all_uploads:
         if upload.file_upload and upload.file_upload.original_filename:
-            normalized_name = _normalize_filename(upload.file_upload.original_filename)
-            uploaded.append({"name": normalized_name, "status": upload.status})
+            if upload.file_upload.status == FileUploadRequest.COMPLETED:
+                normalized_name = _normalize_filename(upload.file_upload.original_filename)
+                fully_uploaded.append({"name": normalized_name, "status": upload.status})
+            else:
+                key = f"file_upload_state_{upload.file_upload.status}"
+                file_name = _normalize_filename(upload.file_upload.original_filename)
+                if key not in uploads_in_bad_state:
+                    uploads_in_bad_state[key] = []
+                uploads_in_bad_state[key].append(file_name)
+                upload_in_bad_state_names.append(file_name)
+        else:
+            key = "file_upload_missing"
+            file_name = f"Submission-upload {upload.pk}"
+            if "file_upload_missing" not in uploads_in_bad_state:
+                uploads_in_bad_state["file_upload_missing"] = []
+            uploads_in_bad_state["file_upload_missing"].append(file_name)
+            upload_in_bad_state_names.append(file_name)
+                
 
     referenced_set = set(referenced_files)
-    missing = sorted(list(referenced_set - {file["name"] for file in uploaded}))
-    extra_uploads = [file for file in uploaded if file["name"] not in referenced_set]
-    uploaded = [file for file in uploaded if file["name"] in referenced_set]
+    missing = sorted(list(referenced_set - {file["name"] for file in fully_uploaded} - set(upload_in_bad_state_names)))
+    extra_uploads = [file for file in fully_uploaded if file["name"] not in referenced_set]
+    fully_uploaded = [file for file in fully_uploaded if file["name"] in referenced_set]
     acceptable_statuses = {
         SubmissionCloudUpload.STATUS_UPLOADED_WITH_CHECKED_CHECKSUM,
         SubmissionCloudUpload.STATUS_IS_TRANSFERRED_WITH_CHECKED_CHECKSUM,
@@ -117,11 +136,9 @@ def generate_upload_report(submission, meta_upload, referenced_files):
     # the check is enabled again and the status is still transferred.
     if not ENA_POST_TRANSFER_CHECKSUM_ENABLED:
         acceptable_statuses.add(SubmissionCloudUpload.STATUS_IS_TRANSFERRED)
-    uploads_with_issues = [file for file in uploaded if file["status"] not in acceptable_statuses]
-    uploads_in_bad_state, upload_in_bad_state_names = gather_uploads_in_bad_state(submission)
+    uploads_with_issues = [file for file in fully_uploaded if file["status"] not in acceptable_statuses]
+    uploads_successfull = [file for file in fully_uploaded if file["status"] in acceptable_statuses and file["name"] not in upload_in_bad_state_names]
 
-    uploads_successfull = [file for file in uploaded if file["status"] in acceptable_statuses and file["name"] not in upload_in_bad_state_names]
-    
     message = f"{len(referenced_set)} files were referenced, {len(uploads_successfull)} were provided correctly.\n"
     status = "SUCCESS"
     if extra_uploads:
@@ -145,12 +162,12 @@ def generate_upload_report(submission, meta_upload, referenced_files):
         "meta_cloud_upload_id": meta_upload.pk,
         "meta_cloud_upload_name": f"{meta_upload}",
         "total_referenced": len(referenced_set),
-        "total_uploaded": len(uploaded),
+        "total_uploaded": len(fully_uploaded),
         "success_count": len(uploads_successfull),
         "error_count": len(upload_in_bad_state_names) + len(missing),
         "warning_count": len(uploads_with_issues),
         "info_count": len(extra_uploads),
-        "found": uploaded,
+        "found": fully_uploaded,
         "found_with_problems": group_uploads_by_status(uploads_with_issues),
         "missing": missing,
         "duplicates_in_csv": duplicates_in_csv,
@@ -159,26 +176,6 @@ def generate_upload_report(submission, meta_upload, referenced_files):
         "message": message,
         "status": status
     }
-
-
-def gather_uploads_in_bad_state(submission):
-    uploads_in_bad_state = {}
-    all_names = []
-    for upload in SubmissionCloudUpload.objects.filter(submission=submission, meta_data=False).exclude(
-            status=SubmissionCloudUpload.STATUS_DELETED
-        ).exclude(
-            file_upload__status=FileUploadRequest.COMPLETED
-        ):
-        key = "file_upload_missing"
-        file_name = f"Submission-upload {upload.pk}"
-        if upload.file_upload:
-            key = f"file_upload_state_{upload.file_upload.status}"
-            file_name = _normalize_filename(upload.file_upload.original_filename)
-        if key not in uploads_in_bad_state:
-            uploads_in_bad_state[key] = []
-        uploads_in_bad_state[key].append(file_name)
-        all_names.append(file_name)
-    return uploads_in_bad_state, all_names
 
 
 def group_uploads_by_status(uploads):
