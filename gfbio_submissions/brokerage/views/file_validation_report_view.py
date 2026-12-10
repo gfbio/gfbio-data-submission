@@ -1,10 +1,9 @@
-from django.contrib.sites import requests
+import requests
+
 from django.http import JsonResponse
 from django.http import HttpResponse
 from rest_framework.views import APIView
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication, BasicAuthentication
-
-from dt_upload.models import FileUploadRequest
 
 from gfbio_submissions.brokerage.models.submission import Submission
 from gfbio_submissions.brokerage.utils.upload_report import BAD_STATES, generate_upload_report, get_meta_upload_for_submission, get_referenced_files_from_metadata_file
