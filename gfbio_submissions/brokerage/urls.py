@@ -3,6 +3,7 @@ from django.urls import path, re_path
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularSwaggerView
 from gfbio_submissions.brokerage.views.checksum_validation_report_view import ChecksumValidationReportView
+from gfbio_submissions.brokerage.views.file_validation_report_view import FileValidationReportView
 from gfbio_submissions.brokerage.views.user_view import UserView
 
 from .views.curator_submissions_view import (
@@ -165,6 +166,11 @@ urlpatterns = [
         route=r"submissions/(?P<broker_submission_id>[0-9a-z-]+)/validations/checksum/$",
         view=ChecksumValidationReportView.as_view(),
         name="checksum_validation_report",
+    ),
+    re_path(
+        route=r"submissions/(?P<broker_submission_id>[0-9a-z-]+)/validations/files/$",
+        view=FileValidationReportView.as_view(),
+        name="file_validation_report",
     ),
     re_path(
         route=r"submissions/(?P<broker_submission_id>[0-9a-z-]+)/reports/$",
