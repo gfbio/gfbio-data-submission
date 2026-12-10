@@ -162,7 +162,7 @@ class FileValidationReportViewTestCase(TestCase):
         self.assertEqual(1, len(content["found_with_problems"]["After upload to us the checksum-check wasn't executed:"]))
         self.assertIn("There are extra files uploaded, that are not referenced in the meta CSV.", content["message"])
         self.assertIn("Some files are still missing. Please upload them to get a full report.", content["message"])
-        self.assertIn("Some files were not are in bad states. Please check on them before continuing.", content["message"])
+        self.assertIn("Some files are in bad states. Please check on them before continuing.", content["message"])
         self.assertIn("Some files were not uploaded correctly. Please reupload them before continuing.", content["message"])
 
     def test_get_file_validation_report_no_metadata(self):

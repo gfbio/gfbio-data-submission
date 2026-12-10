@@ -132,7 +132,7 @@ def generate_upload_report(submission, meta_upload, referenced_files):
         message += "Some files are still missing. Please upload them to get a full report.\n"
     if uploads_with_issues:
         status = "WARNING"
-        message += "Some files were not are in bad states. Please check on them before continuing.\n"
+        message += "Some files are in bad states. Please check on them before continuing.\n"
     if duplicates_in_csv:
         status = "ERROR"
         message += "Some files were referenced multiple times in the CSV. Please correct the CSV before continuing.\n"
