@@ -4,7 +4,8 @@ import {createBrowserRouter, RouterProvider} from "react-router-dom";
 import App from "./App.jsx";
 import ProfileFormWrapper from "./components/ProfileFormWrapper.jsx";
 import SubmissionList from "./components/SubmissionList.jsx";
-import ValidationReportDetail from "./components/ValidationReportDetail.jsx";
+import ValidationReportDetail from "./components/validation_reports/ValidationReportDetail.jsx";
+import FileValidationReport from "./components/validation_reports/FileValidationReport.jsx";
 import ErrorPage from "./components/errorPage.jsx";
 
 // eslint-disable-next-line no-unused-vars
@@ -41,6 +42,10 @@ const router = createBrowserRouter([
             {
                 path: ROUTER_URL_VALIDATIONS + ":brokerageId/validation-report/:reportId/",
                 element: <ValidationReportDetail/>,
+            },
+            {
+                path: ROUTER_URL_VALIDATIONS + ":brokerageId/files/",
+                element: <FileValidationReport/>,
             },
         ],
     },

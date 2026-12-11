@@ -67,7 +67,7 @@ def get_checksum_validation_report(submission_id):
     checksum_report.success_count = success_count
     checksum_report.pending_count = pending_count
 
-    checksum_report.status = "ERROR" if error_count > 0 else "WARNING" if warning_count > 0 else "PENDING" if pending_count > 0 else "SUCCESS"
+    checksum_report.status = "ERROR" if error_count > 0 else "WARNING" if warning_count > 0 else "INCONCLUSIVE" if pending_count > 0 else "SUCCESS"
     
 
     if warning_count == 0 and error_count == 0 and pending_count == 0:
