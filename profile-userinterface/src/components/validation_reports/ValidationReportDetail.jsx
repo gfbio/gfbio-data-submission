@@ -1,10 +1,10 @@
 import {useEffect, useState} from "react";
 import {useParams, useNavigate} from "react-router-dom";
 import {Loader, Alert} from "@mantine/core";
-import NavigationMenu from "./NavigationMenu.jsx";
-import getValidationReport from "../api/getValidationReport.jsx";
-import {ROUTER_URL_EDIT} from "../settings.jsx";
-import { HoverCard, Button, Text } from '@mantine/core';
+import NavigationMenu from "../NavigationMenu.jsx";
+import getValidationReport from "../../api/getValidationReport.jsx";
+import {ROUTER_URL_EDIT} from "../../settings.jsx";
+import { HoverCard, Text } from '@mantine/core';
 
 const ValidationReportDetail = () => {
     const {brokerageId, reportId} = useParams();

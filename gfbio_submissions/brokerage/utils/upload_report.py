@@ -145,7 +145,7 @@ def generate_upload_report(submission, meta_upload, referenced_files):
         status = "INFO"
         message = "There are extra files uploaded, that are not referenced in the meta CSV.\n"
     if missing:
-        status = "PENDING"
+        status = "WARNING"
         message += "Some files are still missing. Please upload them to get a full report.\n"
     if uploads_with_issues:
         status = "WARNING"
